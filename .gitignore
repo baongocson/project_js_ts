@@ -15,5 +15,7 @@ playwright/.cache/
 .artifact-work/
 .env.docker
 docker/local-root.crt
+docker/local-nginx.crt
+docker/tls/
 backend/storage/
 /trao đổi/

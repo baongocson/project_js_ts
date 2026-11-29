@@ -1,0 +1,22 @@
+# Requires Docker Compose >= 2.24.4. Use after compose.yaml.
+services:
+  backend:
+    environment:
+      FRONTEND_ORIGIN: https://${APP_DOMAIN:?Set APP_DOMAIN to the public DNS hostname}
+  db-init:
+    environment:
+      FRONTEND_ORIGIN: https://${APP_DOMAIN:?Set APP_DOMAIN to the public DNS hostname}
+  web:
+    environment:
+      NGINX_SERVER_NAME: ${APP_DOMAIN:?Set APP_DOMAIN to the public DNS hostname}
+      NGINX_HTTPS_PORT: '443'
+      TLS_MODE: production
+    ports: !override
+      - '443:443'
+    volumes: !override
+      - type: bind
+        source: ${TLS_CERT_DIR:?Set TLS_CERT_DIR to a directory containing fullchain.pem and privkey.pem}
+        target: /etc/nginx/tls
+        read_only: true
+        bind:
+          create_host_path: false

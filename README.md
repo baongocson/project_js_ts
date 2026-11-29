@@ -9,7 +9,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-docker.ps1
 docker compose up -d --build --wait --wait-timeout 180
 ```
 
-Mở https://localhost:8443. MongoDB và dữ liệu Docker độc lập với Atlas hiện tại; đăng ký tài khoản mới. HTTPS dùng CA cục bộ nên trình duyệt có thể cảnh báo. Xem [hướng dẫn Docker](docs/docker.md) để tin cậy CA, bật Ollama, giữ dữ liệu và triển khai lên server.
+Mở https://localhost:8443. MongoDB và dữ liệu Docker độc lập với Atlas hiện tại; đăng ký tài khoản mới. Nginx chạy trong Docker, tiếp nhận HTTPS và proxy API. HTTPS local dùng chứng chỉ tự ký nên trình duyệt có thể cảnh báo. Xem [hướng dẫn Docker](docs/docker.md) để tin cậy chứng chỉ, bật Ollama, giữ dữ liệu và triển khai lên server.
+
+Bản production chỉ publish HTTPS cổng 443; xem [báo cáo Nginx](docs/nginx-deployment-report.md).
 
 ## Chạy phát triển với Node.js
 

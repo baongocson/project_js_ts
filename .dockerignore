@@ -11,6 +11,9 @@
 **/*.pem
 **/*.key
 .env.docker
+docker/tls
+docker/local-nginx.crt
+docker/local-root.crt
 .artifact-work
 .npm-cache
 **/coverage

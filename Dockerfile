@@ -31,7 +31,10 @@ EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 CMD node -e "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
 CMD ["node", "backend/dist/main.js"]
 
-FROM caddy:2-alpine AS web
-COPY docker/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /app/frontend/dist /srv
+FROM nginx:stable-alpine AS web
+RUN apk add --no-cache openssl
+COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY docker/nginx/15-local-tls.sh /docker-entrypoint.d/15-local-tls.sh
+RUN sed -i 's/\r$//' /docker-entrypoint.d/15-local-tls.sh && chmod +x /docker-entrypoint.d/15-local-tls.sh
+COPY --from=build /app/frontend/dist /usr/share/nginx/html
 EXPOSE 80 443

@@ -1,5 +1,7 @@
 # Kiểm thử hiệu năng bằng k6
 
+Kết quả mới nhất: [chạy lại ngày 18/11/2026 và so sánh với lần đầu](rerun-2026-11-18.md).
+
 Bộ đo kiểm [NFR-18 và NFR-19](../requirements/non-functional-requirements.md) qua HTTPS với backend NestJS production build và MongoDB replica tạm. Mỗi lần chạy tạo tài khoản, phiên, project và dataset tổng hợp riêng; không dùng URI/database hoặc tài khoản của ứng dụng đang chạy. Không thay `.env`. Xem [báo cáo và số đo ngày 18/11/2026](report-2026-11-18.md).
 
 ## 1. Chuẩn bị

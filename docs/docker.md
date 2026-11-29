@@ -9,15 +9,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-docker.ps1
 docker compose up -d --build --wait --wait-timeout 180
 ```
 
-Mở **https://localhost:8443**. HTTP http://localhost:18080 chuyển sang địa chỉ HTTPS này. Caddy tạo chứng chỉ nội bộ; trình duyệt sẽ cảnh báo cho đến khi máy tin cậy CA của Caddy. Chỉ tiếp tục cảnh báo khi đang truy cập localhost của chính bạn. Cookie đăng nhập vẫn giữ Secure/HttpOnly. Để dùng service worker/offline đầy đủ, cần tin cậy CA trong hệ điều hành và khởi động lại trình duyệt.
+Mở **https://localhost:8443**. HTTP http://localhost:18080 chuyển sang địa chỉ HTTPS này. Nginx tiếp nhận HTTPS, phục vụ React và proxy API về backend. Container tự tạo chứng chỉ tự ký cho localhost; trình duyệt sẽ cảnh báo cho đến khi máy tin cậy chứng chỉ này. Chứng chỉ Nginx mới độc lập với CA Caddy cũ. Chỉ tiếp tục cảnh báo khi đang truy cập localhost của chính bạn. Cookie đăng nhập vẫn giữ Secure/HttpOnly. Để dùng service worker/offline đầy đủ, cần tin cậy chứng chỉ local trong hệ điều hành và khởi động lại trình duyệt.
 
-Xuất CA để kiểm tra và cài thủ công vào kho Trusted Root Certification Authorities của người dùng Windows nếu muốn:
+Xuất chứng chỉ localhost để kiểm tra và cài thủ công vào kho Trusted Root Certification Authorities của người dùng Windows nếu muốn:
 
 ```powershell
-docker compose cp web:/data/caddy/pki/authorities/local/root.crt ./docker/local-root.crt
+docker compose cp web:/etc/nginx/tls/fullchain.pem ./docker/local-nginx.crt
 ```
 
-Đây là CA phát triển cục bộ; không cài CA này cho website Internet. Kho CA thuộc volume `caddy-data`; tạo lại volume sẽ tạo CA khác. Không commit khóa riêng hoặc secret.
+Đây là chứng chỉ phát triển cục bộ, hạn 365 ngày; không dùng cho website Internet. Chứng chỉ/khóa nằm trong volume `nginx-certs`, được giữ nguyên khi restart. Không commit khóa riêng hoặc secret. CA và volume Caddy cũ được giữ lại nhưng Nginx không sử dụng. Khi chứng chỉ local hết hạn, tạo cặp mới cho localhost và thay hai file trong volume (không xóa volume dữ liệu), chạy `nginx -t` rồi reload, sau đó tin cậy lại chứng chỉ mới.
 
 Lần đầu MongoDB tự tạo replica set `rs0`; dịch vụ `db-init` tạo và kiểm tra 12 collection/validator cùng index trước khi backend chạy. `db-init` kết thúc với mã 0 là bình thường. Database này **mới và độc lập với Atlas**: hãy đăng ký tài khoản mới. Không nhập credentials từ `backend/.env` hoặc `atlas-credentials.env` vào image.
 
@@ -57,8 +57,10 @@ docker compose up -d --build --wait --wait-timeout 180
 docker compose down
 ```
 
-Volume `mongo-data` lưu database; `originals` lưu CSV gốc; `caddy-data` lưu chứng chỉ; `ollama-data` lưu model. `docker compose down -v` sẽ xóa dữ liệu trong các volume của cấu hình đang dùng; không dùng nếu muốn giữ dữ liệu. Cần backup cả MongoDB và CSV gốc trước khi di chuyển máy.
+Volume `mongo-data` lưu database; `originals` lưu CSV gốc; `nginx-certs` lưu chứng chỉ Nginx local; `caddy-data`/`caddy-config` giữ dữ liệu Caddy cũ; `ollama-data` lưu model. `docker compose down -v` sẽ xóa dữ liệu trong các volume của cấu hình đang dùng; không dùng nếu muốn giữ dữ liệu. Cần backup cả MongoDB và CSV gốc trước khi di chuyển máy.
 
-## Chia sẻ link Internet
+## Triển khai Internet bằng Nginx
 
-Cấu hình này chỉ xuất cổng trên loopback của máy bạn. Để người khác dùng qua Internet, triển khai trên server, cấu hình tên miền và HTTPS công khai, sửa `FRONTEND_ORIGIN`, Caddyfile và port binding tương ứng. MongoDB/Ollama tiếp tục chỉ dùng mạng nội bộ. Cấu hình hiện tại dành cho chạy cục bộ; chưa có xác thực MongoDB, backup tự động hoặc giới hạn tài nguyên cho môi trường public.
+Dùng `compose.yaml` cùng `compose.production.yaml` (Docker Compose >= 2.24.4). Production chỉ publish `443:443`, bỏ toàn bộ binding local `8443`/`18080`; backend, MongoDB và Ollama không publish. `APP_DOMAIN` cấu hình hostname và origin, `TLS_CERT_DIR` trỏ tới thư mục chứng chỉ CA công khai gồm `fullchain.pem` và `privkey.pem`. Production không tự tạo chứng chỉ.
+
+Xem [báo cáo và quy trình triển khai Nginx](nginx-deployment-report.md) để cấu hình DNS, chứng chỉ DNS-01, firewall, gia hạn TLS và kiểm tra. Chưa triển khai Internet. MongoDB hiện không có authentication, chỉ dùng mạng Docker riêng; trước vận hành thực tế cần đánh giá thêm xác thực DB, backup, rate limit và tài nguyên.
